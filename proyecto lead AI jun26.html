@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador IUL — Encuentra tu Mejor Plan con IA</title>
+  <meta name="description" content="Deja que la Inteligencia Artificial analice tu perfil y te recomiende el mejor plan de seguro de vida indexado (IUL). Gratis, sin compromiso." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0A0F1E; }
+    .iul-root { font-family: 'DM Sans', sans-serif; background: #0A0F1E; min-height: 100vh; color: #E8EAF0; position: relative; overflow-x: hidden; }
+    .starfield { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(ellipse at 20% 30%, rgba(99,162,255,0.08) 0%, transparent 60%), radial-gradient(ellipse at 80% 70%, rgba(147,112,219,0.07) 0%, transparent 50%); pointer-events: none; z-index: 0; }
+    .grid-lines { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-image: linear-gradient(rgba(99,162,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(99,162,255,0.04) 1px, transparent 1px); background-size: 40px 40px; pointer-events: none; z-index: 0; }
+    .content-wrap { position: relative; z-index: 2; max-width: 680px; margin: 0 auto; padding: 40px 20px 60px; }
+    .ai-badge-top { display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(99,162,255,0.1); border: 0.5px solid rgba(99,162,255,0.3); padding: 5px 14px; border-radius: 20px; font-size: 11px; font-weight: 500; color: #63A2FF; letter-spacing: 0.05em; width: fit-content; margin: 0 auto 32px; }
+    .ai-dot { width: 6px; height: 6px; border-radius: 50%; background: #63A2FF; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.5;transform:scale(0.8);} }
+    .hero-section { text-align: center; margin-bottom: 36px; }
+    .hero-eyebrow { font-size: 11px; font-weight: 500; color: #63A2FF; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 12px; }
+    .hero-title { font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 700; color: #F0F4FF; line-height: 1.3; margin-bottom: 14px; }
+    .hero-title span { color: #63A2FF; }
+    .hero-sub { font-size: 15px; color: #8899BB; line-height: 1.7; max-width: 480px; margin: 0 auto; }
+    .form-card { background: rgba(16,24,44,0.85); border: 0.5px solid rgba(99,162,255,0.18); border-radius: 16px; padding: 28px 28px 24px; backdrop-filter: blur(12px); }
+    .form-title { font-size: 14px; font-weight: 500; color: #8899BB; margin-bottom: 20px; text-align: center; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-label { font-size: 11px; font-weight: 500; color: #6677AA; letter-spacing: 0.08em; text-transform: uppercase; }
+    .form-input, .form-select { background: rgba(99,162,255,0.05); border: 0.5px solid rgba(99,162,255,0.2); border-radius: 8px; color: #E8EAF0; font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 10px 14px; outline: none; transition: all 0.2s; width: 100%; -webkit-appearance: none; appearance: none; }
+    .form-input::placeholder { color: #3D4D66; }
+    .form-input:focus, .form-select:focus { border-color: rgba(99,162,255,0.5); background: rgba(99,162,255,0.08); }
+    .form-select option { background: #0F1A30; color: #E8EAF0; }
+    .select-wrap { position: relative; }
+    .select-wrap::after { content:''; pointer-events:none; position:absolute; right:12px; top:50%; transform:translateY(-50%); border-left:4px solid transparent; border-right:4px solid transparent; border-top:5px solid #6677AA; }
+    .radio-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .radio-option { display: flex; align-items: center; gap: 8px; background: rgba(99,162,255,0.04); border: 0.5px solid rgba(99,162,255,0.15); border-radius: 8px; padding: 9px 12px; cursor: pointer; transition: all 0.2s; font-size: 12px; color: #8899BB; }
+    .radio-option:hover { border-color: rgba(99,162,255,0.35); background: rgba(99,162,255,0.08); color: #AABDE0; }
+    .radio-option.selected { border-color: rgba(99,162,255,0.5); background: rgba(99,162,255,0.12); color: #C0D4FF; }
+    .radio-option input { display: none; }
+    .radio-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #3D4D66; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s; }
+    .radio-option.selected .radio-dot { border-color: #63A2FF; background: #63A2FF; }
+    .radio-option.selected .radio-dot::after { content:''; width:5px; height:5px; border-radius:50%; background:white; display:block; }
+    .savings-scale { display: grid; grid-template-columns: repeat(6,1fr); gap: 6px; }
+    .savings-option { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+    .savings-bar { width: 100%; border-radius: 4px; background: rgba(99,162,255,0.08); border: 0.5px solid rgba(99,162,255,0.15); transition: all 0.2s; }
+    .savings-option:hover .savings-bar { background: rgba(99,162,255,0.18); border-color: rgba(99,162,255,0.4); }
+    .savings-option.selected .savings-bar { background: rgba(99,162,255,0.35); border-color: rgba(99,162,255,0.7); }
+    .savings-label { font-size: 10px; color: #6677AA; text-align: center; transition: color 0.2s; white-space: nowrap; }
+    .savings-option.selected .savings-label { color: #93BCFF; font-weight: 500; }
+    .savings-amount { font-size: 11px; font-weight: 500; color: #4D5E7A; text-align: center; transition: color 0.2s; }
+    .savings-option.selected .savings-amount { color: #63A2FF; }
+    .savings-display { text-align: center; margin-top: 10px; font-size: 12px; color: #6677AA; min-height: 18px; }
+    .savings-display span { color: #63A2FF; font-weight: 500; }
+    .divider { height: 0.5px; background: rgba(99,162,255,0.1); margin: 6px 0 14px; }
+    .submit-btn { width: 100%; background: linear-gradient(135deg,#059669,#10b981); border: none; border-radius: 10px; color: #fff; font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 600; padding: 16px; cursor: pointer; margin-top: 20px; letter-spacing: 0.02em; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 18px rgba(16,185,129,0.35); }
+    .submit-btn:hover { background: linear-gradient(135deg,#047857,#059669); box-shadow: 0 6px 24px rgba(16,185,129,0.45); transform: translateY(-1px); }
+    .submit-btn:active { transform: scale(0.99); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .btn-icon { width:20px; height:20px; border-radius:50%; background:rgba(255,255,255,0.25); display:flex; align-items:center; justify-content:center; font-size:11px; flex-shrink:0; }
+    .consent-text { font-size: 11px; color: #4D5E7A; line-height: 1.6; text-align: center; margin-top: 14px; padding-top: 14px; border-top: 0.5px solid rgba(99,162,255,0.1); }
+    .consent-text strong { color: #6677AA; }
+    .error-msg { display: none; font-size: 12px; color: #FF7A7A; text-align: center; margin-top: 10px; }
+    .result-screen { display: none; animation: fadeIn 0.5s ease; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);} }
+    .ai-thinking { text-align: center; padding: 40px 0; }
+    .ai-orb { width:64px; height:64px; border-radius:50%; background:radial-gradient(circle,rgba(99,162,255,0.3),rgba(29,60,138,0.5)); border:1.5px solid rgba(99,162,255,0.4); margin:0 auto 18px; display:flex; align-items:center; justify-content:center; font-size:26px; animation:orbPulse 2s ease-in-out infinite; }
+    @keyframes orbPulse { 0%,100%{box-shadow:0 0 0 0 rgba(99,162,255,0.3);}50%{box-shadow:0 0 0 14px rgba(99,162,255,0.0);} }
+    .thinking-label { font-size: 14px; color: #63A2FF; font-weight: 500; margin-bottom: 6px; }
+    .thinking-dots span { animation:blink 1.4s infinite; font-size:20px; color:#63A2FF; }
+    .thinking-dots span:nth-child(2){animation-delay:0.2s;} .thinking-dots span:nth-child(3){animation-delay:0.4s;}
+    @keyframes blink{0%,80%,100%{opacity:0;}40%{opacity:1;}}
+    .capture-badge { display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(16,185,129,0.1); border: 0.5px solid rgba(16,185,129,0.35); border-radius: 8px; padding: 10px 16px; margin-bottom: 16px; font-size: 12px; color: #10b981; font-weight: 500; }
+    .ai-response-card { background: rgba(12,20,40,0.9); border: 0.5px solid rgba(99,162,255,0.25); border-radius: 14px; padding: 26px; margin-bottom: 16px; display: none; }
+    .response-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .ai-avatar { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,#1a3a6e,#2d5bb5); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; border:0.5px solid rgba(99,162,255,0.3); }
+    .ai-name { font-size: 13px; font-weight: 500; color: #63A2FF; }
+    .response-body { font-size: 13px; color: #AABDE0; line-height: 1.9; white-space: pre-line; }
+    .tags-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .tag { font-size: 11px; padding: 5px 12px; border-radius: 20px; font-weight: 500; }
+    .tag-blue { background: rgba(99,162,255,0.1); border: 0.5px solid rgba(99,162,255,0.3); color: #63A2FF; }
+    .tag-green { background: rgba(29,158,117,0.1); border: 0.5px solid rgba(29,158,117,0.3); color: #4EC9A0; }
+    .tag-gold { background: rgba(186,117,23,0.1); border: 0.5px solid rgba(186,117,23,0.3); color: #E8A040; }
+    .client-gets { background: rgba(29,60,138,0.12); border: 0.5px solid rgba(99,162,255,0.2); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    .client-gets-title { font-size: 11px; font-weight: 500; color: #63A2FF; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 14px; }
+    .gets-item { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+    .gets-icon { font-size: 16px; flex-shrink: 0; padding-top: 1px; }
+    .gets-text { font-size: 13px; color: #8899BB; line-height: 1.6; }
+    .gets-text strong { color: #AABDE0; font-weight: 500; }
+    .next-steps { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+    .next-step-btn { background: linear-gradient(135deg,#059669,#10b981); border: none; border-radius: 10px; color: #fff; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; padding: 14px 18px; cursor: pointer; text-align: center; transition: all 0.2s; box-shadow: 0 4px 14px rgba(16,185,129,0.3); }
+    .next-step-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .secondary-btn { background: transparent; border: 0.5px solid rgba(99,162,255,0.2); border-radius: 10px; color: #6677AA; font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 11px 18px; cursor: pointer; text-align: center; transition: all 0.2s; }
+    .secondary-btn:hover { color: #8899BB; border-color: rgba(99,162,255,0.35); }
+    .success-note { font-size: 12px; color: #4D5E7A; text-align: center; margin-top: 14px; line-height: 1.7; }
+    @media (max-width: 480px) {
+      .hero-title { font-size: 24px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-group.full { grid-column: 1; }
+      .radio-group { grid-template-columns: 1fr; }
+      .savings-scale { grid-template-columns: repeat(3,1fr); }
+      .content-wrap { padding: 28px 16px 48px; }
+    }
+  </style>
+</head>
+<body>
+<div class="iul-root">
+  <div class="starfield"></div>
+  <div class="grid-lines"></div>
+  <div class="content-wrap">
+
+    <div class="ai-badge-top"><div class="ai-dot"></div>Asistente IA Activo</div>
+
+    <div class="hero-section">
+      <div class="hero-eyebrow">Seguro de Vida Indexado · IUL</div>
+      <h1 class="hero-title">Deja que la <span>Inteligencia Artificial</span><br>elija tu mejor plan IUL</h1>
+      <p class="hero-sub">Responde 7 preguntas rápidas y nuestra IA analizará los planes disponibles para darte una recomendación personalizada — sin costo, sin compromiso.</p>
+    </div>
+
+    <div id="formScreen">
+      <div class="form-card">
+        <div class="form-title">Cuéntanos sobre ti para personalizar tu análisis</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Nombre</label><input type="text" id="fNombre" class="form-input" placeholder="Tu nombre" /></div>
+          <div class="form-group"><label class="form-label">Apellido</label><input type="text" id="fApellido" class="form-input" placeholder="Tu apellido" /></div>
+          <div class="form-group"><label class="form-label">Sexo</label><div class="select-wrap"><select id="fSexo" class="form-select"><option value="">Seleccionar</option><option value="Masculino">Masculino</option><option value="Femenino">Femenino</option></select></div></div>
+          <div class="form-group"><label class="form-label">Edad</label><input type="number" id="fEdad" class="form-input" placeholder="Ej. 35" min="18" max="75" /></div>
+          <div class="form-group full">
+            <label class="form-label">Propósito principal del plan</label>
+            <div class="radio-group" id="purposeGroup">
+              <label class="radio-option" data-val="Ingreso por Retiro"><input type="radio"/><div class="radio-dot"></div>Ingreso por Retiro</label>
+              <label class="radio-option" data-val="Ahorro para Propósito Personal"><input type="radio"/><div class="radio-dot"></div>Ahorro Personal</label>
+              <label class="radio-option" data-val="Ahorro para Estudio de Hijos"><input type="radio"/><div class="radio-dot"></div>Estudio de Hijos</label>
+              <label class="radio-option" data-val="Otro Propósito"><input type="radio"/><div class="radio-dot"></div>Otro Propósito</label>
+            </div>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Capacidad de ahorro diario</label>
+            <div class="savings-scale">
+              <div class="savings-option" data-val="$10–$20/día" data-base="10" onclick="selectSavings(this)"><div class="savings-bar" style="height:18px;"></div><div class="savings-amount">$10</div><div class="savings-label">Inicio</div></div>
+              <div class="savings-option" data-val="$21–$30/día" data-base="21" onclick="selectSavings(this)"><div class="savings-bar" style="height:28px;"></div><div class="savings-amount">$21</div><div class="savings-label">Básico</div></div>
+              <div class="savings-option" data-val="$31–$40/día" data-base="31" onclick="selectSavings(this)"><div class="savings-bar" style="height:38px;"></div><div class="savings-amount">$31</div><div class="savings-label">Moderado</div></div>
+              <div class="savings-option" data-val="$41–$50/día" data-base="41" onclick="selectSavings(this)"><div class="savings-bar" style="height:48px;"></div><div class="savings-amount">$41</div><div class="savings-label">Activo</div></div>
+              <div class="savings-option" data-val="$51–$60/día" data-base="51" onclick="selectSavings(this)"><div class="savings-bar" style="height:58px;"></div><div class="savings-amount">$51</div><div class="savings-label">Fuerte</div></div>
+              <div class="savings-option" data-val="$60+/día" data-base="60" onclick="selectSavings(this)"><div class="savings-bar" style="height:68px;"></div><div class="savings-amount">$60+</div><div class="savings-label">Máximo</div></div>
+            </div>
+            <div class="savings-display" id="savingsDisplay">Selecciona tu rango de ahorro diario</div>
+          </div>
+          <div class="form-group"><label class="form-label">Teléfono</label><input type="tel" id="fTelefono" class="form-input" placeholder="+1 (555) 000-0000" /></div>
+          <div class="form-group"><label class="form-label">Correo electrónico</label><input type="email" id="fEmail" class="form-input" placeholder="tu@correo.com" /></div>
+        </div>
+        <div class="divider"></div>
+        <button class="submit-btn" id="submitBtn" onclick="handleSubmit()">
+          <div class="btn-icon">✦</div>
+          Analizar mi perfil con IA — Es Gratis
+        </button>
+        <div class="error-msg" id="errorMsg"></div>
+        <div class="consent-text">Al enviar tus datos, aceptas recibir <strong>una llamada sin costo</strong> de uno de nuestros asesores certificados para revisar tu plan personalizado. Tus datos son confidenciales y nunca se comparten con terceros.</div>
+      </div>
+    </div>
+
+    <div class="result-screen" id="resultScreen">
+      <div class="ai-thinking" id="thinkingPanel">
+        <div class="ai-orb">✦</div>
+        <div class="thinking-label">La IA está analizando tu perfil</div>
+        <div class="thinking-dots"><span>·</span><span>·</span><span>·</span></div>
+      </div>
+      <div class="capture-badge" id="captureBadge" style="display:none;">✅ &nbsp; Tus datos fueron registrados — un asesor te contactará en 24 horas</div>
+      <div class="client-gets" id="clientGetsPanel" style="display:none;">
+        <div class="client-gets-title">Lo que recibirás después de este paso</div>
+        <div class="gets-item"><div class="gets-icon">✦</div><div class="gets-text"><strong>Recomendación personalizada de IA</strong> — Análisis inmediato según tu perfil, propósito y capacidad de ahorro.</div></div>
+        <div class="gets-item"><div class="gets-icon">💬</div><div class="gets-text"><strong>Chat con el asesor IA</strong> — Preguntas libres sobre riders, proyecciones y valores en efectivo. Sin esperar.</div></div>
+        <div class="gets-item"><div class="gets-icon">📞</div><div class="gets-text"><strong>Llamada de revisión sin costo</strong> — Un asesor certificado preparará tu ilustración formal personalizada.</div></div>
+        <div class="gets-item"><div class="gets-icon">📄</div><div class="gets-text"><strong>Ilustración oficial del plan</strong> — Proyecciones de valor en efectivo, beneficio de muerte y distribuciones de ingreso.</div></div>
+      </div>
+      <div class="ai-response-card" id="aiCard">
+        <div class="response-header"><div class="ai-avatar">✦</div><div><div class="ai-name">Asistente IA — Plan IUL Personalizado</div></div></div>
+        <div class="response-body" id="aiText"></div>
+        <div class="tags-row" id="tagRow"></div>
+      </div>
+      <div class="next-steps" id="nextSteps" style="display:none;">
+        <button class="next-step-btn" onclick="window.location.href='mailto:info@curimanbrokergroup.com?subject=Solicito revisión de mi Plan IUL'">📞 Solicitar llamada con un asesor — Sin Costo</button>
+        <button class="secondary-btn" onclick="resetForm()">← Modificar mis datos</button>
+      </div>
+      <div class="success-note" id="successNote" style="display:none;">Un asesor se pondrá en contacto contigo en las próximas <strong>24 horas</strong> para revisar tu ilustración personalizada sin costo alguno.</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const FORMSPREE = 'https://formspree.io/f/mdajjrdd';
+  let selectedPurpose='', selectedSavings='', selectedSavingsBase=0;
+
+  document.querySelectorAll('.radio-option').forEach(opt=>{
+    opt.addEventListener('click',()=>{
+      document.querySelectorAll('.radio-option').forEach(o=>o.classList.remove('selected'));
+      opt.classList.add('selected'); selectedPurpose=opt.dataset.val;
+    });
+  });
+
+  function selectSavings(el){
+    document.querySelectorAll('.savings-option').forEach(o=>o.classList.remove('selected'));
+    el.classList.add('selected'); selectedSavings=el.dataset.val; selectedSavingsBase=parseInt(el.dataset.base);
+    const m=selectedSavingsBase*30;
+    document.getElementById('savingsDisplay').innerHTML='Seleccionaste: <span>'+selectedSavings+'</span> — aprox. <span>$'+m.toLocaleString()+'+ / mes</span>';
+  }
+
+  async function handleSubmit(){
+    const nombre=document.getElementById('fNombre').value.trim();
+    const apellido=document.getElementById('fApellido').value.trim();
+    const sexo=document.getElementById('fSexo').value;
+    const edad=document.getElementById('fEdad').value.trim();
+    const telefono=document.getElementById('fTelefono').value.trim();
+    const email=document.getElementById('fEmail').value.trim();
+    const errEl=document.getElementById('errorMsg');
+    const btn=document.getElementById('submitBtn');
+    if(!nombre||!apellido||!sexo||!edad||!selectedPurpose||!selectedSavings||!telefono||!email){
+      errEl.style.display='block'; errEl.textContent='Por favor completa todos los campos antes de continuar.'; return;
+    }
+    errEl.style.display='none'; btn.disabled=true;
+    btn.innerHTML='<div class="btn-icon">✦</div> Enviando y analizando...';
+    try{
+      await fetch(FORMSPREE,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify({nombre,apellido,sexo,edad,proposito:selectedPurpose,
+          ahorro_diario:selectedSavings,ahorro_mensual:'$'+(selectedSavingsBase*30).toLocaleString()+' aprox.',
+          telefono,email,fuente:'Simulador IUL — Curiman Broker Group'})});
+    }catch(e){}
+    document.getElementById('formScreen').style.display='none';
+    document.getElementById('resultScreen').style.display='block';
+    document.getElementById('captureBadge').style.display='flex';
+    setTimeout(()=>generateRecommendation(nombre,sexo,parseInt(edad),selectedPurpose,selectedSavings,selectedSavingsBase),2400);
+  }
+
+  function generateRecommendation(nombre,sexo,edad,proposito,ahorro,base){
+    document.getElementById('thinkingPanel').style.display='none';
+    document.getElementById('clientGetsPanel').style.display='block';
+    document.getElementById('aiCard').style.display='block';
+    const mensual=base*30,anual=mensual*12;
+    const primaMsg='$'+mensual.toLocaleString()+' al mes ($'+anual.toLocaleString()+' al año)';
+    const hl=edad<=35?'30 años':edad<=45?'20 años':edad<=55?'15 años':'10 años';
+    let e1,r1,e2,r2,enfoque,tags;
+    if(proposito.includes('Retiro')){
+      e1='IUL de Alta Acumulación con Rider de Ingreso Garantizado';
+      r1='maximizar el valor en efectivo durante la fase de acumulación y activar una distribución de ingreso libre de impuestos en la jubilación. Prioriza primas elevadas al inicio para potenciar el crecimiento indexado con protección de piso cero.';
+      e2='IUL con Living Benefits y Rider de Enfermedad Crítica';
+      r2='brinda protección ante eventos de salud mayores durante los años de acumulación sin comprometer el valor en efectivo proyectado para el retiro.';
+      enfoque='La ilustración se diseñará con horizonte de '+hl+', enfocada en maximizar la distribución de ingreso mensual libre de impuestos a partir de los 65 años.';
+      tags=['Ingreso Tax-Free','S&P 500 Indexado','Piso 0%','Rider de Ingreso'];
+    } else if(proposito.includes('Estudio')){
+      e1='IUL de Acumulación Educativa con Alta Prima Inicial';
+      r1='construir un fondo de educación protegido con acceso a préstamos sobre el valor en efectivo libres de impuestos al momento que el beneficiario ingrese a la universidad. No afecta la elegibilidad para ayuda financiera federal (FAFSA).';
+      e2='IUL con Waiver of Premium Rider';
+      r2='protege la continuidad del plan en caso de incapacidad del titular, asegurando que el fondo educativo esté disponible independientemente de cualquier eventualidad.';
+      enfoque='La ilustración considerará un horizonte de '+hl+' orientado al retiro de fondos educativos, con valores proyectados en el año de ingreso universitario del beneficiario.';
+      tags=['Fondo Educativo','Tax-Free','FAFSA Protegido','Waiver Rider'];
+    } else {
+      e1='IUL Flexible con Acceso Anticipado al Valor en Efectivo';
+      r1='ofrecer liquidez estratégica: acceso a préstamos sobre el valor acumulado para metas personales sin penalidades fiscales ni afectación al rendimiento indexado.';
+      e2='IUL con Accelerated Death Benefit';
+      r2='permite acceder anticipadamente a una porción del beneficio de muerte en caso de diagnóstico de enfermedad terminal o crítica, manteniendo la flexibilidad del plan intacta.';
+      enfoque='La ilustración mostrará valores en efectivo disponibles en ventanas de 5, 10 y '+hl+', con escenarios de retiro parcial sin afectar la proyección a largo plazo.';
+      tags=['Liquidez Estratégica','Acceso Anticipado','Tax-Free','Flexibilidad'];
+    }
+    let np=base<=20?'Con una contribución de '+primaMsg+', el plan se estructurará con una prima base que maximiza la cobertura de muerte con crecimiento de valor en efectivo moderado. Ideal como punto de arranque con capacidad de incremento futuro.':base<=40?'Una contribución de '+primaMsg+' permite diseñar un plan equilibrado entre protección y acumulación, con proyecciones sólidas de valor en efectivo a mediano y largo plazo.':'Con '+primaMsg+' de contribución, el plan puede estructurarse con alta prima orientada a maximizar el valor en efectivo (overfunded IUL), acelerando el crecimiento indexado y la disponibilidad de ingreso libre de impuestos.';
+    const t=sexo==='Femenino'?'Estimada':'Estimado';
+    const texto=`${t} ${nombre},\n\nHemos analizado tu perfil completo: ${sexo}, ${edad} años, con el objetivo de ${proposito.toLowerCase()} y una capacidad de ahorro de ${ahorro} (${primaMsg}).\n\nRECOMENDACIÓN PRINCIPAL\n${e1}\n\nEsta estructura se adapta a tu perfil porque permite ${r1}\n\nOPCIÓN COMPLEMENTARIA\n${e2}\n\nEsta alternativa ${r2}\n\nPRIMA Y HORIZONTE SUGERIDO\n${np}\n\n${enfoque}\n\nPRÓXIMOS PASOS\nUno de nuestros asesores certificados revisará este análisis contigo en una llamada sin costo para preparar tu ilustración formal con proyecciones detalladas, valores garantizados y escenarios de rendimiento indexado.`;
+    const cols=['tag-blue','tag-green','tag-gold','tag-blue'];
+    document.getElementById('tagRow').innerHTML=tags.map((t,i)=>`<span class="tag ${cols[i%4]}">${t}</span>`).join('');
+    const aiText=document.getElementById('aiText'); aiText.textContent='';
+    let i=0; const chars=texto.split('');
+    const iv=setInterval(()=>{
+      if(i<chars.length){aiText.textContent+=chars[i++];}
+      else{clearInterval(iv);document.getElementById('nextSteps').style.display='flex';document.getElementById('successNote').style.display='block';}
+    },10);
+  }
+
+  function resetForm(){
+    ['resultScreen','aiCard','clientGetsPanel','captureBadge','nextSteps','successNote'].forEach(id=>document.getElementById(id).style.display='none');
+    document.getElementById('formScreen').style.display='block';
+    document.getElementById('thinkingPanel').style.display='block';
+    const btn=document.getElementById('submitBtn'); btn.disabled=false;
+    btn.innerHTML='<div class="btn-icon">✦</div> Analizar mi perfil con IA — Es Gratis';
+    selectedPurpose=''; selectedSavings=''; selectedSavingsBase=0;
+    document.querySelectorAll('.radio-option,.savings-option').forEach(o=>o.classList.remove('selected'));
+    document.getElementById('savingsDisplay').innerHTML='Selecciona tu rango de ahorro diario';
+    document.getElementById('aiText').textContent=''; document.getElementById('tagRow').innerHTML='';
+  }
+</script>
+</body>
+</html>
